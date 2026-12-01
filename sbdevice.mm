@@ -1,12 +1,16 @@
 #import <UIKit/UIKit.h>
+#import <CoreFoundation/CoreFoundation.h>
+#import <dlfcn.h>
 
-void display_usage( char **argv ){
+typedef CFTypeRef (*MGCopyAnswerFunction)(CFStringRef);
+
+void display_usage(char **argv) {
 	fprintf(stderr, "Usage: %s [option]\n"
                     "  -n: device name\n"
                     "  -N: system name\n"
                     "  -V: system version\n"
                     "  -m: localized model\n"
-                    "  -u: udid\n"
+                    "  -u: device UDID\n"
                     "  -o: orientation\n"
                     "  -l: battery level\n"
                     "  -s: battery state\n"
@@ -17,160 +21,122 @@ void display_usage( char **argv ){
 }
 
 int main(int argc, char **argv, char **envp) {
-
-	//Setup autoreleasepool
 	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-
-	//Get Device
 	UIDevice *aDevice = [UIDevice currentDevice];
-	
-	//If no args
-	if(argc == 1){
-		//Display the help
+
+	if (argc == 1) {
 		display_usage(argv);
-		//Clean
 		goto clean;
 	}
-	
-	//Setup c for getopt
-	int ch;
 
-	//While more options to parse
-	while ((ch = getopt(argc, argv, "nNVmMuolspeh")) != -1){
-		//switch based on option
-		switch (ch){
+	int ch;
+	while ((ch = getopt(argc, argv, "nNVmMuolspeh")) != -1) {
+		switch (ch) {
 			case 'n':
-				//Device Name
-				printf("%s\n", (char*)[[aDevice name] UTF8String]);
-			break;
+				printf("%s\\n", [[aDevice name] UTF8String]);
+				break;
 			case 'N':
-				//System Name
-				printf("%s\n", (char*)[[aDevice systemName] UTF8String]);
-			break;
+				printf("%s\\n", [[aDevice systemName] UTF8String]);
+				break;
 			case 'V':
-				//System Version
-				printf("%s\n", (char*)[[aDevice systemVersion] UTF8String]);
-			break;
+				printf("%s\\n", [[aDevice systemVersion] UTF8String]);
+				break;
 			case 'm':
-				//localized model
-				printf("%s\n", (char*)[[aDevice localizedModel] UTF8String]);
-			break;
+				printf("%s\\n", [[aDevice localizedModel] UTF8String]);
+				break;
 			case 'M':
-				//model
-				printf("%s\n", (char*)[[aDevice model] UTF8String]);
-			break;
-			case 'u':
-				//UUID
-				printf("%s\n", (char*)[[aDevice uniqueIdentifier] UTF8String]);
-			break;
-			case 'o':
-				//Orientation
-				//Start the accelerometer
-				[aDevice beginGeneratingDeviceOrientationNotifications];
-				//Print orientation
-				switch([aDevice orientation]){
-					case UIDeviceOrientationPortrait:
-						printf("Portrait\n");
-					break;
-					case UIDeviceOrientationPortraitUpsideDown:
-						printf("PortraitUpsideDown\n");
-					break;
-					case UIDeviceOrientationLandscapeLeft:
-						printf("LandscapeLeft\n");
-					break;
-					case UIDeviceOrientationLandscapeRight:
-						printf("LandscapeRight\n");
-					break;
-					case UIDeviceOrientationFaceUp:
-						printf("FaceUp\n");
-					break;
-					case UIDeviceOrientationFaceDown:
-						printf("FaceDown\n");
-					break;
-					case UIDeviceOrientationUnknown:
-					default:
-						printf("Unknown\n");
+				printf("%s\\n", [[aDevice model] UTF8String]);
+				break;
+			case 'u': {
+				// Retrieve the hardware UDID through MobileGestalt.
+				void *mobileGestalt = dlopen(
+					"/System/Library/PrivateFrameworks/MobileGestalt.framework/MobileGestalt",
+					RTLD_LAZY
+				);
+				if (mobileGestalt == NULL) {
+					fprintf(stderr, "sbdevice: unable to load MobileGestalt\\n");
 					break;
 				}
-				//Stop the accelerometer
-				[aDevice endGeneratingDeviceOrientationNotifications];
-			break;
-			case 'l':
-				//Battery Level
-				//Start the battery monitor
-				[aDevice setBatteryMonitoringEnabled:YES];
-				//Print battery levels
-				printf("%.4f\n", (float)[aDevice batteryLevel]);
-				//Stop the battery monitor
-				[aDevice setBatteryMonitoringEnabled:NO];
-			break;
-			case 's':
-				//Battery State
-				//Start the battery monitor
-				[aDevice setBatteryMonitoringEnabled:YES];
-				//Print battery State
-				switch([aDevice batteryState]){
-					case UIDeviceBatteryStateFull:
-						printf("Full\n");
-					break;
-					case UIDeviceBatteryStateCharging:
-						printf("Charging\n");
-					break;
-					case UIDeviceBatteryStateUnplugged:
-						printf("Unplugged\n");
-					break;
-					case UIDeviceBatteryStateUnknown:
-					default:
-						printf("Unknown\n");
+
+				MGCopyAnswerFunction copyAnswer =
+					(MGCopyAnswerFunction)dlsym(mobileGestalt, "MGCopyAnswer");
+				if (copyAnswer == NULL) {
+					fprintf(stderr, "sbdevice: MGCopyAnswer is unavailable\\n");
+					dlclose(mobileGestalt);
 					break;
 				}
-				//Stop the battery monitor
-				[aDevice setBatteryMonitoringEnabled:NO];
-			break;
-			case 'p':
-				//Proximity
-				//Start the proximity monitor
-				aDevice.proximityMonitoringEnabled = YES;
-				//Check if enabled
-				if (aDevice.proximityMonitoringEnabled == YES){
-					//Print battery State
-					if([aDevice proximityState] == true){
-						printf("YES\n");
-					}else{
-						printf("NO\n");
+
+				CFTypeRef answer = copyAnswer(CFSTR("UniqueDeviceID"));
+				if (answer != NULL && CFGetTypeID(answer) == CFStringGetTypeID()) {
+					char udid[256];
+					if (CFStringGetCString((CFStringRef)answer, udid,
+					                       sizeof(udid), kCFStringEncodingUTF8)) {
+						printf("%s\\n", udid);
+					} else {
+						fprintf(stderr, "sbdevice: unable to encode UDID\\n");
 					}
-					//Stop the proximity monitor
+				} else {
+					fprintf(stderr, "sbdevice: MobileGestalt returned no UDID\\n");
+				}
+
+				if (answer != NULL)
+					CFRelease(answer);
+				dlclose(mobileGestalt);
+				break;
+			}
+			case 'o':
+				[aDevice beginGeneratingDeviceOrientationNotifications];
+				switch ([aDevice orientation]) {
+					case UIDeviceOrientationPortrait: printf("Portrait\\n"); break;
+					case UIDeviceOrientationPortraitUpsideDown: printf("PortraitUpsideDown\\n"); break;
+					case UIDeviceOrientationLandscapeLeft: printf("LandscapeLeft\\n"); break;
+					case UIDeviceOrientationLandscapeRight: printf("LandscapeRight\\n"); break;
+					case UIDeviceOrientationFaceUp: printf("FaceUp\\n"); break;
+					case UIDeviceOrientationFaceDown: printf("FaceDown\\n"); break;
+					case UIDeviceOrientationUnknown:
+					default: printf("Unknown\\n"); break;
+				}
+				[aDevice endGeneratingDeviceOrientationNotifications];
+				break;
+			case 'l':
+				[aDevice setBatteryMonitoringEnabled:YES];
+				printf("%.4f\\n", (float)[aDevice batteryLevel]);
+				[aDevice setBatteryMonitoringEnabled:NO];
+				break;
+			case 's':
+				[aDevice setBatteryMonitoringEnabled:YES];
+				switch ([aDevice batteryState]) {
+					case UIDeviceBatteryStateFull: printf("Full\\n"); break;
+					case UIDeviceBatteryStateCharging: printf("Charging\\n"); break;
+					case UIDeviceBatteryStateUnplugged: printf("Unplugged\\n"); break;
+					case UIDeviceBatteryStateUnknown:
+					default: printf("Unknown\\n"); break;
+				}
+				[aDevice setBatteryMonitoringEnabled:NO];
+				break;
+			case 'p':
+				aDevice.proximityMonitoringEnabled = YES;
+				if (aDevice.proximityMonitoringEnabled == YES) {
+					printf("%s\\n", [aDevice proximityState] ? "YES" : "NO");
 					aDevice.proximityMonitoringEnabled = NO;
-				}else{
-					printf("UNAVAILABLE\n");
+				} else {
+					printf("UNAVAILABLE\\n");
 				}
-			break;
+				break;
 			case 'e':
-				//Multitasking enabled
-				if(aDevice.multitaskingSupported == YES){
-					printf("YES\n");
-				}else{
-					printf("NO\n");
-				}
-			break;
+				printf("%s\\n", aDevice.multitaskingSupported ? "YES" : "NO");
+				break;
 			case 'h':
 			default:
-				//Display the help
 				display_usage(argv);
-				//Clean
 				goto clean;
-			break;
-        }
+		}
 	}
-	clean:
-	
-	//Finish up
+
+clean:
 	argc -= optind;
 	argv += optind;
-	
-	//Drain the pool
 	[pool drain];
-
 	return 0;
 }
 
