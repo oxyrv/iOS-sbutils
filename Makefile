@@ -1,7 +1,7 @@
 export TARGET_CODESIGN_FLAGS="-Ssign.plist"
 export THEOS_PACKAGE_DIR_NAME=debs
 
-include theos/makefiles/common.mk
+include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = SBServer
 SBServer_FILES = SBServer.xm
@@ -33,21 +33,20 @@ sbdevice_FILES = sbdevice.mm
 sbdevice_FRAMEWORKS = UIKit
 
 sblaunch_FILES = sblaunch.c
-sblaunch_FRAMEWORKS = CoreFoundation 
-sblaunch_PRIVATE_FRAMEWORKS = SpringBoardServices 
+sblaunch_FRAMEWORKS = CoreFoundation
+sblaunch_PRIVATE_FRAMEWORKS = SpringBoardServices
 
 sbbundleids_FILES = sbbundleids.c
-sbbundleids_FRAMEWORKS = CoreFoundation 
-sbbundleids_PRIVATE_FRAMEWORKS = SpringBoardServices 
+sbbundleids_FRAMEWORKS = CoreFoundation
+sbbundleids_PRIVATE_FRAMEWORKS = SpringBoardServices
 
 sbopenurl_FILES = sbopenurl.c
-sbopenurl_FRAMEWORKS = CoreFoundation 
-sbopenurl_PRIVATE_FRAMEWORKS = SpringBoardServices 
+sbopenurl_FRAMEWORKS = CoreFoundation
+sbopenurl_PRIVATE_FRAMEWORKS = SpringBoardServices
 
 sburlschemes_FILES = sburlschemes.c
-sburlschemes_FRAMEWORKS = CoreFoundation 
-sburlschemes_PRIVATE_FRAMEWORKS = SpringBoardServices 
-
+sburlschemes_FRAMEWORKS = CoreFoundation
+sburlschemes_PRIVATE_FRAMEWORKS = SpringBoardServices
 
 include $(THEOS_MAKE_PATH)/tool.mk
 include $(THEOS_MAKE_PATH)/tweak.mk
