@@ -45,17 +45,19 @@ jobs:
           unzip -q /tmp/sdks.zip -d /tmp
           cp -R /tmp/sdks-master/*.sdk "$THEOS/sdks/"
 
-      - name: Configure Linux iPhone toolchain
+      - name: Install Linux iPhone toolchain
         run: |
-          TOOLCHAIN_BIN="$THEOS/toolchain/linux/iphone/bin"
-          sudo mkdir -p "$TOOLCHAIN_BIN"
-          sudo ln -sf "$(command -v clang)" "$TOOLCHAIN_BIN/clang"
-          sudo ln -sf "$(command -v clang++)" "$TOOLCHAIN_BIN/clang++"
-          "$TOOLCHAIN_BIN/clang" --version
-          "$TOOLCHAIN_BIN/clang++" --version
-          command -v ld.lld || true
-          command -v llvm-lipo || true
-          command -v llvm-strip || true
+          TOOLCHAIN_DIR="$THEOS/toolchain/linux/iphone"
+          TMP_DIR="$(mktemp -d)"
+          curl -fL \
+            https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma \
+            -o /tmp/ios-toolchain.tar.lzma
+          tar -xf /tmp/ios-toolchain.tar.lzma -C "$TMP_DIR"
+          mkdir -p "$TOOLCHAIN_DIR"
+          cp -a "$TMP_DIR/ios-arm64e-clang-toolchain/." "$TOOLCHAIN_DIR/"
+          test -x "$TOOLCHAIN_DIR/bin/clang"
+          "$TOOLCHAIN_DIR/bin/clang" --version
+          echo "iOS toolchain installed successfully."
 
       - name: Build package
         run: make package FINALPACKAGE=1
