@@ -8,7 +8,7 @@ SBServer_FILES = SBServer.xm
 SBServer_FRAMEWORKS = CoreFoundation UIKit
 SBServer_PRIVATE_FRAMEWORKS = AppSupport
 
-TOOL_NAME = sbalert sbnetwork sbquit sblock sbdevice sblaunch sbbundleids sbopenurl sburlschemes sbmedia sbtoggle
+TOOL_NAME = sbalert sbnetwork sbquit sblock sbdevice sblaunch sbbundleids sbopenurl sbmedia sbtoggle
 sbmedia_FILES = sbmedia.m
 sbmedia_FRAMEWORKS = UIKit
 sbmedia_PRIVATE_FRAMEWORKS = AppSupport
@@ -43,10 +43,6 @@ sbbundleids_PRIVATE_FRAMEWORKS = SpringBoardServices
 sbopenurl_FILES = sbopenurl.c
 sbopenurl_FRAMEWORKS = CoreFoundation
 sbopenurl_PRIVATE_FRAMEWORKS = SpringBoardServices
-
-sburlschemes_FILES = sburlschemes.c
-sburlschemes_FRAMEWORKS = CoreFoundation
-sburlschemes_PRIVATE_FRAMEWORKS = SpringBoardServices
 
 include $(THEOS_MAKE_PATH)/tool.mk
 include $(THEOS_MAKE_PATH)/tweak.mk
