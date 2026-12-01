@@ -8,18 +8,16 @@ on:
 
 jobs:
   build:
-    runs-on: macos-13
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Theos
-        uses: theos/theos-installer@main
+      - name: Set up Theos
+        uses: beerpiss/theos-action@v1
 
       - name: Build package
-        run: |
-          set -o pipefail
-          make package
+        run: make package
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
