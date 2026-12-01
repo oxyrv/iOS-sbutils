@@ -25,7 +25,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang lld llvm make perl git curl xz-utils unzip
+          sudo apt-get install -y build-essential clang lld llvm make perl git curl xz-utils unzip libtinfo5
 
       - name: Install ldid
         run: |
