@@ -55,6 +55,7 @@ jobs:
           tar -xf /tmp/ios-toolchain.tar.lzma -C "$TMP_DIR"
           mkdir -p "$TOOLCHAIN_DIR"
           cp -a "$TMP_DIR/ios-arm64e-clang-toolchain/." "$TOOLCHAIN_DIR/"
+          rm -rf "$TOOLCHAIN_DIR/include/c++/v1"
           test -x "$TOOLCHAIN_DIR/bin/clang"
           "$TOOLCHAIN_DIR/bin/clang" --version
           echo "iOS toolchain installed successfully."
