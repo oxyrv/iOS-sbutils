@@ -1,0 +1,29 @@
+name: Build sbutils
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-13
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        uses: theos/theos-installer@main
+
+      - name: Build package
+        run: |
+          set -o pipefail
+          make package
+
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbutils-deb
+          path: debs/*.deb
+          if-no-files-found: error
