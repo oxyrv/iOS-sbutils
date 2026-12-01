@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Debian package
+    name: Build Debian package (iOS 12)
     runs-on: ubuntu-22.04
     timeout-minutes: 30
 
@@ -25,48 +25,60 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang lld llvm make perl git curl xz-utils unzip libtinfo5
-
-      - name: Install ldid
-        run: |
-          curl -fL https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 -o /tmp/ldid
-          echo "d7d8c8b06ec913b2778e3e2e0306b5383e83fafe994a3f8acf25f4a525e2a9e9  /tmp/ldid" | sha256sum -c -
-          sudo install -m 755 /tmp/ldid /usr/local/bin/ldid
-          ldid -h >/dev/null
+          sudo apt-get install -y \
+            build-essential \
+            fakeroot \
+            dpkg-dev \
+            curl \
+            git \
+            perl \
+            xz-utils \
+            libtinfo6
 
       - name: Install Theos
         run: |
-          export THEOS="$GITHUB_WORKSPACE/theos"
-          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          export THEOS="$RUNNER_TEMP/theos"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
-          echo "$THEOS/bin" >> "$GITHUB_PATH"
-          mkdir -p "$THEOS/sdks"
-          curl -L https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
-          unzip -q /tmp/sdks.zip -d /tmp
-          cp -R /tmp/sdks-master/*.sdk "$THEOS/sdks/"
 
-      - name: Install Linux iPhone toolchain
+          git clone --recursive --depth=1 \
+            https://github.com/theos/theos.git "$THEOS"
+
+      - name: Install Linux iOS toolchain
         run: |
-          TOOLCHAIN_DIR="$THEOS/toolchain/linux/iphone"
-          TMP_DIR="$(mktemp -d)"
-          curl -fL \
-            https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma \
-            -o /tmp/ios-toolchain.tar.lzma
-          tar -xf /tmp/ios-toolchain.tar.lzma -C "$TMP_DIR"
-          mkdir -p "$TOOLCHAIN_DIR"
-          cp -a "$TMP_DIR/ios-arm64e-clang-toolchain/." "$TOOLCHAIN_DIR/"
-          rm -rf "$TOOLCHAIN_DIR/include/c++/v1"
-          test -x "$TOOLCHAIN_DIR/bin/clang"
-          "$TOOLCHAIN_DIR/bin/clang" --version
+          mkdir -p "$THEOS/toolchain"
+
+          ARCH="$(uname -m)"
+          TOOLCHAIN_URL="https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz"
+
+          echo "Downloading iOS toolchain for $ARCH..."
+          curl -fL "$TOOLCHAIN_URL" -o /tmp/ios-toolchain.tar.xz
+          tar -xJf /tmp/ios-toolchain.tar.xz -C "$THEOS/toolchain"
+
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          test -x "$THEOS/toolchain/linux/iphone/bin/ldid"
+
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version
           echo "iOS toolchain installed successfully."
 
-      - name: Build package
-        run: make package FINALPACKAGE=1
+      - name: Install iOS 12.4 SDK
+        run: |
+          "$THEOS/bin/install-sdk" iPhoneOS12.4
+          test -d "$THEOS/sdks/iPhoneOS12.4.sdk"
+          echo "iPhoneOS12.4 SDK installed successfully."
+
+      - name: Build Debian package
+        run: |
+          make clean || true
+          make package \
+            FINALPACKAGE=1 \
+            STRIP=0 \
+            ARCHS=arm64 \
+            TARGET=iphone:clang:12.4:12.0
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
         with:
-          name: sbutils-deb
+          name: sbutils-deb-ios12-arm64
           path: debs/*.deb
           if-no-files-found: error
           retention-days: 7
