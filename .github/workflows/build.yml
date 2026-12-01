@@ -25,7 +25,14 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang make perl git curl xz-utils ldid
+          sudo apt-get install -y build-essential clang make perl git curl xz-utils unzip
+
+      - name: Install ldid
+        run: |
+          curl -fL https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64 -o /tmp/ldid
+          echo "d7d8c8b06ec913b2778e3e2e0306b5383e83fafe994a3f8acf25f4a525e2a9e9  /tmp/ldid" | sha256sum -c -
+          sudo install -m 755 /tmp/ldid /usr/local/bin/ldid
+          ldid -h >/dev/null
 
       - name: Install Theos
         run: |
