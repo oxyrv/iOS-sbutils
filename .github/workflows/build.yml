@@ -51,11 +51,11 @@ jobs:
           sudo mkdir -p "$TOOLCHAIN_BIN"
           sudo ln -sf "$(command -v clang)" "$TOOLCHAIN_BIN/clang"
           sudo ln -sf "$(command -v clang++)" "$TOOLCHAIN_BIN/clang++"
-          sudo ln -sf "$(command -v ld64.lld)" "$TOOLCHAIN_BIN/ld"
-          sudo ln -sf "$(command -v llvm-lipo)" "$TOOLCHAIN_BIN/lipo"
-          sudo ln -sf "$(command -v llvm-strip)" "$TOOLCHAIN_BIN/strip"
           "$TOOLCHAIN_BIN/clang" --version
-          "$TOOLCHAIN_BIN/ld" --version
+          "$TOOLCHAIN_BIN/clang++" --version
+          command -v ld.lld || true
+          command -v llvm-lipo || true
+          command -v llvm-strip || true
 
       - name: Build package
         run: make package FINALPACKAGE=1
