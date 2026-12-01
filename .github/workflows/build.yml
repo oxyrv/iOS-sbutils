@@ -25,7 +25,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang make perl git curl xz-utils unzip
+          sudo apt-get install -y build-essential clang lld llvm make perl git curl xz-utils unzip
 
       - name: Install ldid
         run: |
@@ -44,6 +44,18 @@ jobs:
           curl -L https://github.com/theos/sdks/archive/master.zip -o /tmp/sdks.zip
           unzip -q /tmp/sdks.zip -d /tmp
           cp -R /tmp/sdks-master/*.sdk "$THEOS/sdks/"
+
+      - name: Configure Linux iPhone toolchain
+        run: |
+          TOOLCHAIN_BIN="$THEOS/toolchain/linux/iphone/bin"
+          sudo mkdir -p "$TOOLCHAIN_BIN"
+          sudo ln -sf "$(command -v clang)" "$TOOLCHAIN_BIN/clang"
+          sudo ln -sf "$(command -v clang++)" "$TOOLCHAIN_BIN/clang++"
+          sudo ln -sf "$(command -v ld64.lld)" "$TOOLCHAIN_BIN/ld"
+          sudo ln -sf "$(command -v llvm-lipo)" "$TOOLCHAIN_BIN/lipo"
+          sudo ln -sf "$(command -v llvm-strip)" "$TOOLCHAIN_BIN/strip"
+          "$TOOLCHAIN_BIN/clang" --version
+          "$TOOLCHAIN_BIN/ld" --version
 
       - name: Build package
         run: make package FINALPACKAGE=1
