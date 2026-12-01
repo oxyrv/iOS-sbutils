@@ -2,22 +2,33 @@ name: Build sbutils
 
 on:
   push:
-    branches: [master, main]
+    branches:
+      - master
+      - main
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: sbutils-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build Debian package
     runs-on: macos-latest
+    timeout-minutes: 30
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Theos
         uses: beerpiss/theos-action@v1
+        with:
+          cache: true
 
       - name: Build package
-        run: make package
+        run: make package FINALPACKAGE=1
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v4
@@ -25,3 +36,4 @@ jobs:
           name: sbutils-deb
           path: debs/*.deb
           if-no-files-found: error
+          retention-days: 7
